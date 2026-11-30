@@ -1,6 +1,14 @@
 # Prioritas Ulasan E-Commerce dengan Transformer Multi-Task
 
-Tugas Besar Deep Learning. Sistem mengklasifikasikan **5 emosi** (Anger, Fear, Happy, Love, Sadness) pada ulasan produk berbahasa Indonesia, lalu menandai ulasan **Anger/Fear sebagai prioritas** agar tim layanan pelanggan menanganinya lebih dulu. Keputusan akhir tetap pada manusia.
+Tugas Besar Deep Learning — **Kelompok 8**.
+
+**Anggota Kelompok 8:**
+- Muhammad Zacky Dendra Putra
+- Keziah El Charis Jaenette Taruk Lobo'
+- Lintong Sahat Josua Sitohang
+- Dwi Rani Amelia
+
+Sistem mengklasifikasikan **5 emosi** (Anger, Fear, Happy, Love, Sadness) pada ulasan produk berbahasa Indonesia, lalu menandai ulasan **Anger/Fear sebagai prioritas** agar tim layanan pelanggan menanganinya lebih dulu. Keputusan akhir tetap pada manusia.
 
 - **Dataset:** PRDECT-ID — ulasan produk Tokopedia, 5.400 baris, 29 kategori (Sutoyo dkk., *Data in Brief* 44, 2022, 108554; DOI data 10.17632/574v66hf2v.1; lisensi CC BY 4.0).
 - **Baseline:** TF-IDF + regresi logistik, Bi-LSTM + FastText, TextCNN.
@@ -15,15 +23,13 @@ flowchart LR
     S -- HTTP/JSON --> A[FastAPI<br/>port 8000]
     A --> M[Transformer multi-task<br/>models/emotion-mt]
     A --> D[(SQLite<br/>log prediksi & koreksi)]
-    H[Hugging Face Hub] -. unduh bobot model .-> M
+    H[Google Drive] -. unduh bobot model .-> M
 ```
 
 ## Menjalankan prototipe (5 langkah)
 
 1. Clone repositori: `git clone <url-repo> && cd <nama-repo>`
-2. Ambil model hasil pelatihan ke `models/emotion-mt/`, salah satu dari:
-   - `pip install huggingface_hub && HF_MODEL_REPO=<akun>/prdect-emotion-mt python scripts/download_model.py`, atau
-   - salin folder `models/emotion-mt` hasil notebook.
+2. Unduh model hasil pelatihan dari Google Drive (link di [`models/README.md`](models/README.md)), ekstrak, lalu letakkan sehingga menjadi `models/emotion-mt/`.
 3. Jalankan: `docker compose up --build`
 4. Buka antarmuka di http://localhost:8501 dan dokumentasi API di http://localhost:8000/docs
 5. (Opsional) Uji: `python scripts/uji_fungsional.py` dan `python scripts/benchmark_latency.py --n 100`
@@ -56,45 +62,51 @@ Ada dua notebook:
 
 1. Buka `notebooks/02_final.ipynb` di Google Colab dengan runtime **T4 GPU**.
 2. Runtime → **Run all**. Saat diminta, unggah file CSV PRDECT-ID resmi dari [Mendeley Data](https://data.mendeley.com/datasets/574v66hf2v/1). Pemisah koma atau titik koma dideteksi otomatis. Seed: 42, 1337, 2026. Pembagian data tersimpan di `data/splits/`.
-3. Hasil: tabel di `outputs/tables/`, gambar di `outputs/figures/`, model di `models/emotion-mt/`, serta `DATA_CARD.md` dan `MODEL_CARD.md`. Semuanya terunduh otomatis sebagai `hasil_run.zip` dan `model_emotion_mt.zip`.
+3. Hasil: tabel di `outputs/tables/`, gambar di `outputs/figures/`, model di `models/emotion-mt/`, serta `MODEL_CARD.md`. Semuanya terunduh otomatis sebagai `hasil_run.zip` dan `model_emotion_mt.zip`.
 4. Sel terakhir menjalankan demo Streamlit dan menampilkan link sementara `*.trycloudflare.com` untuk screenshot dan video demo.
 
 ## Hasil utama
 
-> Isi tabel ini dari `outputs/tables/tabel4_kinerja_uji.csv` setelah notebook dijalankan dalam mode `full`.
+Data uji: 765 ulasan (pembagian per produk, tidak ada produk yang muncul di dua bagian). Rata-rata ± simpangan baku 3 seed (42, 1337, 2026); TF-IDF bersifat deterministik (1 run). Sumber: `notebooks/02_final.ipynb`.
 
-| Model | Accuracy | Macro-F1 | Param (M) | Inferensi (ms) |
-|---|---|---|---|---|
-| TF-IDF + LR | | | – | |
-| Bi-LSTM | | | | |
-| TextCNN | | | | |
-| **NusaBERT-MT (usulan)** | | | | |
+| Model | Accuracy | Macro-F1 | Recall Anger | Recall Fear | Param (M) | Inferensi (ms, GPU) |
+|---|---|---|---|---|---|---|
+| TF-IDF + LR | 0,614 | 0,581 | 0,567 | 0,486 | – | 1,29 |
+| Bi-LSTM | 0,608 ± 0,019 | 0,567 ± 0,018 | 0,470 | 0,435 | 1,46 | 1,17 |
+| TextCNN | 0,637 ± 0,013 | 0,592 ± 0,013 | 0,463 | 0,444 | 1,37 | 1,82 |
+| **NusaBERT-MT (usulan)** | **0,685 ± 0,022** | **0,644 ± 0,017** | 0,493 | **0,552** | 110,65 | 15,93 |
+
+- Keunggulan macro-F1 NusaBERT-MT atas Bi-LSTM dan TextCNN signifikan di ketiga seed (paired bootstrap 1.000×, p ≤ 0,008).
+- **Antrean prioritas (Anger + Fear):** recall 0,821, precision 0,649, Precision@100 0,827; 32,2% ulasan ditandai.
+- **Dampak (asumsi 1.000 ulasan/hari, 20 detik/ulasan):** ±3,77 jam baca/hari dihemat; 45,6 ulasan prioritas terlewat/hari (TextCNN 62,2).
+- **Waktu respons dasbor di CPU (1 thread):** median 220 ms, p95 743 ms per ulasan; 8/8 uji fungsional lulus.
+- **Keterbatasan:** recall Anger masih rendah (0,49); pada ablasi (notebook eksplorasi), varian tanpa tugas bantu dan tanpa augmentasi sedikit lebih tinggi di data uji; waktu baca masih asumsi.
 
 ## Struktur repositori
 
 ```
 ├── api/                 # FastAPI
 ├── app/                 # Streamlit
+├── dashboard/           # dasbor bisnis Streamlit (demo_app.py + demo_model.py)
 ├── src/emotion_model.py # arsitektur model + predictor (dipakai API dan tes)
 ├── notebooks/           # 02_final.ipynb (utama), 01_eksplorasi.ipynb (seleksi + ablasi)
-├── data/                # dataset + splits/ + timing_study.csv
-├── models/              # bobot model (tidak di-commit; unduh dari Hugging Face Hub)
+├── data/                # README (dataset diunduh dari Mendeley, tidak disertakan)
+├── models/              # bobot model (tidak di-commit; unduh dari Google Drive, lihat models/README.md)
 ├── scripts/             # unduh model, uji latensi, uji fungsional
 ├── tests/               # pytest: API, antarmuka, CSV, pra-proses teks (model mini, tanpa unduhan)
 ├── docker/              # Dockerfile API dan UI
 ├── docker-compose.yml
-├── DATA_CARD.md, MODEL_CARD.md
-└── .github/workflows/ci.yml
+└── requirements-*.txt   # daftar library per bagian
 ```
 
 ## Tes
 
-`pip install -r requirements-dev.txt && pytest` — tes API, antarmuka, pembacaan CSV, dan pra-proses teks memakai model BERT mini acak, sehingga berjalan di CI tanpa mengunduh model pretrained.
+`pip install -r requirements-dev.txt && pytest` — tes API, antarmuka, pembacaan CSV, dan pra-proses teks memakai model BERT mini acak, sehingga berjalan tanpa mengunduh model pretrained.
 
 ## Lisensi dan atribusi data
 
-Dataset PRDECT-ID © Sutoyo dkk., dirilis dengan lisensi CC BY 4.0 dan didistribusikan ulang di `data/` dengan atribusi ini.
+Dataset PRDECT-ID © Sutoyo dkk., dirilis dengan lisensi CC BY 4.0. File dataset tidak disertakan di repositori ini; unduh dari [Mendeley Data](https://data.mendeley.com/datasets/574v66hf2v/1).
 
 ## Video demo
 
-[tautan video demo]
+[Video demo (Google Drive)](https://drive.google.com/drive/folders/1jmb4VU2rmcL_7Ekx8IG3cmmVfsdibK9U?usp=sharing)
