@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+models/**/model.pt
+models/**/*.safetensors
+data/runtime/
+data/predictions.db
+data/cc.id.300.vec.gz
+outputs/_smoke_tok/
+.env
