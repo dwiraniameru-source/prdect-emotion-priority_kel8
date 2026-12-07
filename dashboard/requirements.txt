@@ -1,0 +1,8 @@
+# Dipakai Streamlit Community Cloud untuk dashboard/demo_app.py
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch
+transformers>=5
+streamlit>=1.50
+pandas
+numpy
+gdown

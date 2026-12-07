@@ -23,6 +23,40 @@ ASPEK = {
 }
 
 
+# ID file Google Drive berisi model_emotion_mt.zip (lihat models/README.md).
+# Dipakai saat dasbor berjalan di Streamlit Community Cloud, karena model (±411 MB)
+# terlalu besar untuk GitHub. Link Drive harus diset "Anyone with the link".
+GDRIVE_MODEL_ID = "1Ls4tw5I_50iR-IeU24ZIoMM0K3rF0zbJ"
+
+
+def ensure_model(model_dir="models/emotion-mt", file_id=GDRIVE_MODEL_ID):
+    """Unduh dan ekstrak model dari Google Drive jika folder model belum ada."""
+    d = Path(model_dir)
+    if (d / "model.pt").exists() and (d / "config_app.json").exists():
+        return d
+    import shutil
+    import tempfile
+    import zipfile
+
+    import gdown
+
+    tmp = Path(tempfile.mkdtemp())
+    z = tmp / "model.zip"
+    gdown.download(id=file_id, output=str(z), quiet=False)
+    if not z.exists() or not zipfile.is_zipfile(z):
+        raise RuntimeError("Gagal mengunduh model dari Google Drive. Pastikan link diset 'Anyone with the link'.")
+    zipfile.ZipFile(z).extractall(tmp / "x")
+    found = sorted((tmp / "x").rglob("model.pt"))
+    if not found:
+        raise RuntimeError("File model.pt tidak ditemukan di dalam zip model.")
+    d.parent.mkdir(parents=True, exist_ok=True)
+    if d.exists():
+        shutil.rmtree(d)
+    shutil.move(str(found[0].parent), str(d))
+    shutil.rmtree(tmp, ignore_errors=True)
+    return d
+
+
 def aspek(text):
     t = normalize(text)
     return next((nama for nama, pola in ASPEK.items() if re.search(pola, t)), "Lainnya")
@@ -54,7 +88,7 @@ class MultiTaskBert(nn.Module):
 
 class Predictor:
     def __init__(self, model_dir="models/emotion-mt", device=None):
-        d = Path(model_dir)
+        d = ensure_model(model_dir)
         self.cfg = json.loads((d / "config_app.json").read_text())
         self.labels = self.cfg["labels"]
         self.pri = [self.labels.index(x) for x in self.cfg["priority_labels"]]
