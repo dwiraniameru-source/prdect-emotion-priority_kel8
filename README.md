@@ -8,6 +8,11 @@ Tugas Besar Deep Learning — **Kelompok 8**.
 - Lintong Sahat Josua Sitohang
 - Dwi Rani Amelia
 
+**🔗 Demo dasbor (Streamlit):** https://prdect-emotion-prioritykel8-pv2qdqdzdqjxf8ewkcabmf.streamlit.app  
+**🎬 Video demo:** [Google Drive](https://drive.google.com/drive/folders/1jmb4VU2rmcL_7Ekx8IG3cmmVfsdibK9U?usp=sharing)
+
+> Jika dasbor menampilkan tombol *"Yes, get this app back up!"*, klik tombol itu dan tunggu beberapa menit (aplikasi sedang dibangunkan dan model diunduh).
+
 Sistem mengklasifikasikan **5 emosi** (Anger, Fear, Happy, Love, Sadness) pada ulasan produk berbahasa Indonesia, lalu menandai ulasan **Anger/Fear sebagai prioritas** agar tim layanan pelanggan menanganinya lebih dulu. Keputusan akhir tetap pada manusia.
 
 - **Dataset:** PRDECT-ID — ulasan produk Tokopedia, 5.400 baris, 29 kategori (Sutoyo dkk., *Data in Brief* 44, 2022, 108554; DOI data 10.17632/574v66hf2v.1; lisensi CC BY 4.0).
